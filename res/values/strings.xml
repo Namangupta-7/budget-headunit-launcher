@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Car Home</string>
+    <string name="no_song">Tap the list button to pick a song</string>
+    <string name="no_songs">No songs found. Plug in your USB drive and tap Refresh.</string>
+    <string name="scanning">Looking for songs…</string>
+    <string name="all_apps">All apps</string>
+    <string name="search_hint">Search songs or folders</string>
+    <string name="refresh">Refresh</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="songs">Songs</string>
+    <string name="back">Back</string>
+    <string name="album_art">Album art</string>
+    <string name="kmh">km/h</string>
+    <string name="trip_zero">Trip 0.0 km</string>
+    <string name="gps_searching">Finding GPS…</string>
+    <string name="gps_ok">GPS ✓</string>
+    <string name="gps_lost">No GPS signal</string>
+    <string name="gps_off">Location off</string>
+    <string name="tap_maps">Tap for Google Maps  ›</string>
+</resources>

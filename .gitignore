@@ -1,0 +1,11 @@
+# Private signing key: never commit. Updates only install if signed with the same key.
+keystore/
+*.jks
+*.keystore
+password.txt
+
+# Build output (the APK is published on the Releases page, not in the code)
+build/
+*.apk
+.DS_Store
+*.idsig
