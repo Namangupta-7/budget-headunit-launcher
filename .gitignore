@@ -9,3 +9,4 @@ build/
 *.apk
 .DS_Store
 *.idsig
+carhome-telegram*
