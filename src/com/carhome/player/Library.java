@@ -55,6 +55,23 @@ final class Library {
         return roots;
     }
 
+    /** Top folders of plugged-in USB drives / SD cards (never the unit's own storage). */
+    static List<File> usbRoots() {
+        List<File> out = new ArrayList<>();
+        File[] kids = new File("/storage").listFiles();
+        if (kids != null) {
+            for (File k : kids) {
+                String n = k.getName();
+                if (!n.equals("self") && !n.equals("emulated") && k.isDirectory() && k.canRead()) out.add(k);
+            }
+        }
+        for (String p : new String[]{"/udisk", "/usb", "/mnt/usbhost", "/mnt/usb_storage"}) {
+            File f = new File(p);
+            if (f.isDirectory() && f.canRead() && f.list() != null) out.add(f);
+        }
+        return out;
+    }
+
     private static void addChildren(List<File> roots, File dir, Set<String> skip) {
         File[] kids = dir.listFiles();
         if (kids == null) return;

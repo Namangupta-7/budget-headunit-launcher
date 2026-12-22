@@ -188,6 +188,7 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
 
         handler.postDelayed(saver, SAVE_EVERY_MS);
         if (library.isEmpty()) rescan();
+        TelegramSync.get(this).start(this::rescan);
     }
 
     @Override
@@ -228,6 +229,7 @@ public class MusicService extends Service implements MediaPlayer.OnPreparedListe
 
     @Override
     public void onDestroy() {
+        TelegramSync.get(this).stop();
         saveState();
         handler.removeCallbacksAndMessages(null);
         try {

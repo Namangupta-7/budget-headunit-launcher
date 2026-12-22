@@ -59,6 +59,8 @@ import java.util.Objects;
 /** Home screen: two cards — Music (main) | Speed, weather, clock, trip (tap = Google Maps). */
 public class MainActivity extends Activity {
     private static final int REQ_PERMS = 1;
+    private static final int REQ_USB_TREE = 2;
+    private boolean askedUsbThisRun;
     private static final long WEATHER_EVERY_MS = 30 * 60 * 1000L;
     private static final long TRIP_RESET_GAP_MS = 10 * 60 * 1000L;
 
@@ -287,6 +289,102 @@ public class MainActivity extends Activity {
         startLocation();
         handler.post(tick);
         updater.checkIfDue();
+        maybeAskForUsb();
+    }
+
+    // ---------------------------------------------------------------- Telegram songs
+
+    /** Once per start: if Telegram is set up and a USB drive is in but not writable, ask for it. */
+    private void maybeAskForUsb() {
+        if (askedUsbThisRun || !TelegramSync.get(this).hasToken()) return;
+        new Thread(() -> {
+            if (!UsbWriter.needsPermission(this)) return;
+            runOnUiThread(() -> {
+                if (askedUsbThisRun || isFinishing()) return;
+                askedUsbThisRun = true;
+                new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("Save Telegram songs to USB")
+                        .setMessage("Android needs your OK once. On the next screen, open the USB drive "
+                                + "(from the ☰ menu if needed) and tap \"Use this folder\" → Allow.")
+                        .setPositiveButton("Choose USB drive", (d, w) -> pickUsbDrive())
+                        .setNegativeButton("Not now", null)
+                        .show();
+            });
+        }, "usb-check").start();
+    }
+
+    private void pickUsbDrive() {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .putExtra("android.content.extra.SHOW_ADVANCED", true)
+                .putExtra("android.provider.extra.SHOW_ADVANCED", true);
+        try {
+            startActivityForResult(i, REQ_USB_TREE);
+        } catch (android.content.ActivityNotFoundException e) {
+            toast("This unit has no folder picker, so songs can't be saved to the USB drive.");
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code != REQ_USB_TREE || result != RESULT_OK || data == null || data.getData() == null) return;
+        android.net.Uri tree = data.getData();
+        String problem = UsbWriter.checkPicked(tree);
+        if (problem != null) {
+            toast(problem);
+            return;
+        }
+        try {
+            getContentResolver().takePersistableUriPermission(tree,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        } catch (SecurityException e) {
+            toast("Android didn't allow it. Please try again.");
+            return;
+        }
+        UsbWriter.savePicked(this, tree);
+        TelegramSync.get(this).wake();
+        toast("✓ Telegram songs will be saved to this USB drive");
+    }
+
+    private void showTelegramDialog() {
+        final TelegramSync t = TelegramSync.get(this);
+        new Thread(() -> {
+            final String usb = UsbWriter.isReady(this) ? "ready"
+                    : UsbWriter.anyUsbPresent() ? "needs your OK (tap Choose USB drive)" : "not plugged in";
+            runOnUiThread(() -> {
+                if (isFinishing()) return;
+                String bot = t.botName() != null ? t.botName()
+                        : t.hasToken() ? "checking…" : "not set up";
+                String msg = "Bot: " + bot
+                        + "\nLinked to you: " + (t.hasOwner() ? "yes" : "not yet, send /start to your bot")
+                        + "\nUSB drive: " + usb
+                        + (t.status().isEmpty() ? "" : "\nNow: " + t.status())
+                        + "\n\nTo set up, put the bot token in a file named carhome-telegram.txt on the "
+                        + "USB drive, or type it below.";
+                final EditText input = new EditText(this);
+                input.setHint("Bot token from @BotFather");
+                input.setSingleLine(true);
+                LinearLayout box = new LinearLayout(this);
+                int pad = (int) TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20,
+                        getResources().getDisplayMetrics());
+                box.setPadding(pad, 0, pad, 0);
+                box.addView(input, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                new android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                        .setTitle("Telegram songs")
+                        .setMessage(msg)
+                        .setView(box)
+                        .setPositiveButton("Save", (d, w) -> {
+                            String text = input.getText().toString();
+                            if (text.trim().isEmpty()) return;
+                            toast(t.setToken(text) ? "Token saved. Now send /start to your bot."
+                                    : "That doesn't look like a bot token.");
+                        })
+                        .setNeutralButton("Choose USB drive", (d, w) -> pickUsbDrive())
+                        .setNegativeButton("Close", null)
+                        .show();
+            });
+        }, "usb-check").start();
     }
 
     @Override
@@ -375,7 +473,7 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 23) return;
         List<String> need = new ArrayList<>();
         for (String p : new String[]{Manifest.permission.READ_EXTERNAL_STORAGE,
-                Manifest.permission.ACCESS_FINE_LOCATION}) {
+                Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.ACCESS_FINE_LOCATION}) {
             if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) need.add(p);
         }
         if (!need.isEmpty()) requestPermissions(need.toArray(new String[0]), REQ_PERMS);
@@ -635,9 +733,12 @@ public class MainActivity extends Activity {
         android.widget.PopupMenu menu = new android.widget.PopupMenu(
                 new android.view.ContextThemeWrapper(this, android.R.style.Theme_Material), sourceBtn);
         for (int i = 0; i < SOURCES.length; i++) menu.getMenu().add(0, i, i, sourceName(SOURCES[i]));
+        menu.getMenu().add(0, 98, 98, "Telegram songs…");
         menu.getMenu().add(0, 99, 99, "Change which apps open…");
         menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == 99) {
+            if (item.getItemId() == 98) {
+                showTelegramDialog();
+            } else if (item.getItemId() == 99) {
                 SharedPreferences.Editor ed = prefs.edit();
                 for (String s : SOURCES) ed.remove("srcApp_" + s);
                 ed.apply();
