@@ -21,4 +21,10 @@
     <string name="gps_lost">No GPS signal</string>
     <string name="gps_off">Location off</string>
     <string name="tap_maps">Tap for Google Maps  ›</string>
+    <string name="update_pill">Update %1$s</string>
+    <string name="update_allow">Allow Car Home, then tap again</string>
+    <string name="update_downloading">Downloading…</string>
+    <string name="update_installing">Opening installer…</string>
+    <string name="update_failed">Update failed. Try later</string>
+    <string name="update_bad">Update rejected: not a genuine Car Home</string>
 </resources>

@@ -104,6 +104,8 @@ public class MainActivity extends Activity {
 
     // Drive
     private TextView speed, gpsState, weather, weatherText, trip;
+    private TextView updatePill;
+    private Updater updater;
     private LocationManager lm;
     private boolean locationOn;
     private Location lastFix;
@@ -172,6 +174,16 @@ public class MainActivity extends Activity {
         search = findViewById(R.id.search);
         speed = findViewById(R.id.speed);
         gpsState = findViewById(R.id.gpsState);
+        updatePill = findViewById(R.id.updatePill);
+        updater = new Updater(this, (version, status) -> {
+            if (version == null) {
+                updatePill.setVisibility(View.GONE);
+                return;
+            }
+            updatePill.setText(status != null ? status : getString(R.string.update_pill, version));
+            updatePill.setVisibility(View.VISIBLE);
+        });
+        updatePill.setOnClickListener(v -> updater.install());
         weather = findViewById(R.id.weather);
         weatherText = findViewById(R.id.weatherText);
         trip = findViewById(R.id.trip);
@@ -274,6 +286,7 @@ public class MainActivity extends Activity {
         MusicService.start(this, MusicService.ACTION_AUTO_RESUME);
         startLocation();
         handler.post(tick);
+        updater.checkIfDue();
     }
 
     @Override

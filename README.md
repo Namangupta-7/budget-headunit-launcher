@@ -13,6 +13,7 @@ It replaces the slow stock home screen with two big cards:
 - **Auto-resume:** when the car starts, the same song continues from the same second. It waits for the USB drive to mount first, and works with "fast boot" units that sleep instead of shutting down.
 - **Source switch:** a USB ▾ pill switches between **USB · Bluetooth · Radio FM · Android Auto**. The first time you pick Bluetooth, Radio or Android Auto, you choose the unit's app for it and it's remembered.
 - **Steering-wheel buttons:** next, previous and play/pause work, as long as your unit passes those buttons to apps.
+- **Updates over the air (from v1.1):** if the unit has internet (SIM or hotspot), Car Home checks GitHub once a day. When a new version is out, an **Update** pill appears on the speed card. Tap it, allow **Install unknown apps** the first time, then tap **Install**. It only accepts a genuine Car Home signed with the same key.
 - **Songs list:** search, shuffle, and refresh when you plug in a new USB drive.
 - **All apps** button, so you can still reach everything (radio, Bluetooth phone, your tracking app…).
 - **Built for 2 GB RAM:** no animations, no ads, no analytics, no background tracking, and the unit is never kept awake (no battery drain while parked).
@@ -37,6 +38,7 @@ It replaces the slow stock home screen with two big cards:
 ## Privacy
 - **No accounts, ads, analytics or trackers.**
 - **Location** is used on the device for speed and trip distance. For weather only, a rounded location (about 1 km) is sent to [Open-Meteo](https://open-meteo.com), which needs no account or key, about once every 30 minutes.
+- **Updates:** once a day the app asks GitHub for the latest release version (a few KB). Nothing about you or your car is sent.
 - **Files:** the app only reads audio files to build the song list.
 
 ## Status

@@ -14,7 +14,7 @@ rm -rf build && mkdir -p build/gen build/classes build/dex
 echo "1/5 resources"
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -I "$JAR" --manifest AndroidManifest.xml --java build/gen \
-  --min-sdk-version 23 --target-sdk-version 29 --version-code 10 --version-name 1.0.0 \
+  --min-sdk-version 23 --target-sdk-version 29 --version-code 11 --version-name 1.1.0 \
   -o build/unsigned.apk build/res.zip
 
 echo "2/5 compile"
